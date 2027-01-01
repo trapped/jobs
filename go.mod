@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/dbos-inc/dbos-transact-golang v1.11.0
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/jackc/pgx/v5 v5.14.1
