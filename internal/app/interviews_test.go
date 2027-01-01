@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/trapped/jobs/internal/ai"
 	"github.com/trapped/jobs/internal/core"
@@ -127,6 +128,27 @@ func TestInterviewRatings(t *testing.T) {
 	}
 }
 
+// A draft has no saved due date. Each read projects the first Good and Easy
+// dates from the current second, which can tick over during coaching.
+func readInterviewDraft(t *testing.T, c *agentClient, request LessonRequest) LessonState {
+	t.Helper()
+	start := time.Now().UTC().Truncate(time.Second)
+	state := agentCall[LessonState](t, c, "get_lesson", request)
+	end := time.Now().UTC()
+	for rating, preview := range map[string]string{"good": state.GoodDue, "easy": state.EasyDue} {
+		due, err := time.Parse(time.RFC3339, preview)
+		require(t, err)
+		earliest := training.Next(start, training.Schedule{}, rating).Due
+		latest := training.Next(end, training.Schedule{}, rating).Due
+		if due.Before(earliest) || due.After(latest) {
+			t.Fatalf("%s has an invalid %s preview %s", request.Lesson, rating, preview)
+		}
+	}
+	// Compare every other field, including the actual due date and revision.
+	state.GoodDue, state.EasyDue = "", ""
+	return state
+}
+
 func TestInterviewWorkflows(t *testing.T) {
 	a := testApp(t)
 	c := newAgentClient(t, a)
@@ -151,7 +173,7 @@ func TestInterviewWorkflows(t *testing.T) {
 		in.Work.Interview.Response.Estimate = "0"
 		receipt := agentCall[Receipt](t, c, "save_training", in)
 		c.call(t, "save_training", in, "409 ")
-		draft := agentCall[LessonState](t, c, "get_lesson", request)
+		draft := readInterviewDraft(t, c, request)
 		if draft.Draft == nil || !draft.Draft.Missed || draft.Attempts != 0 || draft.Due != "" || !reflect.DeepEqual(draft.Draft.Interview, w.Interview) {
 			t.Fatal(id, "missing workbook or schedule changed")
 		}
@@ -175,9 +197,9 @@ func TestInterviewWorkflows(t *testing.T) {
 				t.Fatal("missing feedback")
 			}
 		}
-		after := agentCall[LessonState](t, c, "get_lesson", request)
+		after := readInterviewDraft(t, c, request)
 		if !reflect.DeepEqual(draft, after) {
-			t.Fatal("coach changed the workbook")
+			t.Fatal(id, "coach changed the workbook")
 		}
 		in.Work.Interview.Response.Estimate = strconv.Itoa(l.Lesson.Interview.Estimate.Value)
 		in.Rev = receipt.Rev
