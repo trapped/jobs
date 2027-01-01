@@ -114,7 +114,8 @@ func (a *App) CoachInterview(ctx context.Context, in InterviewCoachRequest) (out
 	// candidate identity, model answers, numeric solutions or test keys.
 	source := ai.InterviewSource{
 		Track: c.Track, Case: l.Problem, Clarification: c.Context,
-		Estimate: c.Estimate.Question + " (" + c.Estimate.Unit + ")", FollowUp: c.FollowUp.Question,
+		Evaluation: strings.HasPrefix(l.ID, "ai-eval-"),
+		Estimate:   c.Estimate.Question + " (" + c.Estimate.Unit + ")", FollowUp: c.FollowUp.Question,
 		Response: in.Response, Question: in.Question,
 	}
 	if in.Action == "review" {

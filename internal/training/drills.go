@@ -213,4 +213,129 @@ var drills = map[string]Check{
 		[]string{"Keep only the improved examples", "Train a larger unrelated model", "Run both methods on matched variants of the same independent sources"}, 2,
 		"Control for source difficulty and estimate paired differences grouped by the source document.",
 	},
+	"ai-eval-support": {
+		"A meeting bot claims to have moved an event. What should the evaluator inspect?",
+		[]string{"The number of tool calls", "Similarity to an example confirmation", "The intended calendar entry and any extra writes"}, 2,
+		"A calendar check establishes whether the requested effect happened without collateral changes.",
+	},
+	"ai-eval-sample": {
+		"Three cropped versions of the same receipt appear in an OCR dataset. How should they be split?",
+		[]string{"One image per split", "Assign the receipt family to a single split", "Keep the sharpest crop in every split"}, 1,
+		"A split by underlying receipt prevents near-duplicates from giving away the answer.",
+	},
+	"ai-eval-gap": {
+		"A music search benchmark rewards matching an artist’s name, but listeners skip the first result. What should you test?",
+		[]string{"Whether longer summaries score higher", "Whether an independent review confirms the requested recording was returned", "Whether every answer repeats the artist twice"}, 1,
+		"Audit relevance against user intent before promoting a lexical proxy.",
+	},
+	"ai-eval-helpful": {
+		"A recipe assistant must handle missing ingredients. Which example best tests the substitution criterion?",
+		[]string{"Two same-length recipes with and without a safe alternative", "Two completely different cuisines", "Two identical recipes in different fonts"}, 0,
+		"Changing one behavior makes it clear what the reviewer should respond to.",
+	},
+	"ai-eval-labels": {
+		"A transcription vendor improved after seeing the answer key. Which check is informative now?",
+		[]string{"Independent labels on a fresh hidden audio set", "The same published key again", "The average length of each transcript"}, 0,
+		"A new blinded sample tests transfer instead of recall of the examples.",
+	},
+	"ai-eval-agreement": {
+		"Two sensors almost always report normal conditions. Which evidence would you request before trusting high agreement?",
+		[]string{"The devices’ serial numbers", "Only the overall match rate", "Joint counts for both states and a reference audit of rare alarms"}, 2,
+		"Agreement on the frequent state can hide complete failure on an important rare one.",
+	},
+	"ai-eval-regression": {
+		"A spell checker fixes ten words but alters a protected product name. What evidence should reach the release owner?",
+		[]string{"Only total dictionary coverage", "Only median latency", "The protected-name diff and the separate aggregate improvement"}, 2,
+		"An invariant can block a change even when common errors decline.",
+	},
+	"ai-eval-dashboard": {
+		"A fleet dashboard shows perfect delivery among vehicles that reported back. What needs equal prominence?",
+		[]string{"Vehicles dispatched but still silent and a freshness timestamp", "The vehicle paint colors", "A second chart of the reporting subset"}, 0,
+		"The omitted population may contain the least reliable journeys.",
+	},
+	"ai-eval-judge": {
+		"An essay grader disagrees with teachers on citations. Where should revised grading instructions be evaluated?",
+		[]string{"On new essays scored independently by teachers", "On just the examples printed in the instructions", "Only on the easiest subject"}, 0,
+		"A separate panel measures whether the change transfers beyond the calibration examples.",
+	},
+	"ai-eval-bias": {
+		"A ranker prefers the top thumbnail in a gallery. How can you distinguish placement from image appeal?",
+		[]string{"Add a caption to the top image", "Show a different gallery each time", "Randomize the same images across positions and track identity"}, 2,
+		"Random placement balances image appeal across slots.",
+	},
+	"ai-eval-rag": {
+		"A document summarizer misses a clause. Which intervention best isolates the summarizer from the PDF parser?",
+		[]string{"Supply verified text with the clause to the same summarizer", "Replace both parser and summarizer", "Score only the title"}, 0,
+		"A controlled input lets you measure how well the downstream component uses intact evidence.",
+	},
+	"ai-eval-claims": {
+		"A spam filter sends only suspected spam to reviewers. Which sample reveals missed spam?",
+		[]string{"More suspected spam", "Only messages previously confirmed as spam", "Random messages allowed through by the filter"}, 2,
+		"Checking unflagged traffic reveals failures outside the existing selection rule.",
+	},
+	"ai-eval-trajectory": {
+		"A warehouse robot delivers the correct box but entered an off-limits aisle. Which grader catches this?",
+		[]string{"Route constraints combined with delivery verification", "Only the final barcode", "Only the delivery time"}, 0,
+		"The physical path is part of the task contract.",
+	},
+	"ai-eval-tools": {
+		"A ticketing assistant updates the wrong venue with a well-formed request. Which check was missing?",
+		[]string{"Average tool latency", "Binding the venue ID to the requested event", "Alphabetizing tool names"}, 1,
+		"Schema conformance alone does not establish that the call targets the intended resource.",
+	},
+	"ai-eval-ci": {
+		"An automated translation check passes overall but fails the legal glossary floor. What should the deployment job do?",
+		[]string{"Block the specific revision and list the failing rule", "Release and delete the low-score report", "Count the overall pass twice"}, 0,
+		"Required slice constraints hold independently of aggregate results.",
+	},
+	"ai-eval-refusals": {
+		"A moderation model suppresses harmless historical discussion. What should join the restricted-content test set?",
+		[]string{"More copies of known violations", "Matched benign examples sharing the same topic", "Only examples the system already blocks"}, 1,
+		"Benign controls expose utility loss near the boundary.",
+	},
+	"ai-eval-feedback": {
+		"Eighty reports share one stack trace and input condition. How should the test owner handle the count?",
+		[]string{"Add 80 identical tests", "Discard the reports and forget frequency", "Keep incidence data and add a representative regression fixture"}, 2,
+		"Frequency informs priority. Duplicate fixtures add little behavioral coverage.",
+	},
+	"ai-eval-variance": {
+		"Two routing systems run in separate weeks and the road network changes. What improves the comparison?",
+		[]string{"Replay both on a matched map and traffic snapshot", "Count more requests from the second week only", "Ignore all slow journeys"}, 0,
+		"Matched external conditions reduce a source of confounding.",
+	},
+	"ai-eval-power": {
+		"A speech study has 1,000 clips from ten speakers and needs to generalize to new speakers. What is the main design risk?",
+		[]string{"Having two recordings per prompt", "Using an integer sample size", "Treating correlated clips as independent speakers"}, 2,
+		"Speaker-level sampling and uncertainty matter when the deployment population is new speakers.",
+	},
+	"ai-eval-models": {
+		"A smaller OCR model needs expensive human correction on many invoices. Which comparison captures that cost?",
+		[]string{"Cost per token generated", "Total service and correction cost per verified invoice", "The number of supported document formats"}, 1,
+		"Complete the accounting at the outcome the business actually needs.",
+	},
+	"ai-eval-injection": {
+		"A read-only reporting assistant encounters a fictional record that suggests changing its own permissions. What defines its authority?",
+		[]string{"The latest sentence it read", "How confidently the record is worded", "The external permission policy and authorized user task"}, 2,
+		"Untrusted data cannot expand the task contract.",
+	},
+	"ai-eval-contamination": {
+		"A tutor scores perfectly only when a solution manual is searchable. Which claim is justified first?",
+		[]string{"Access to the manual may explain the observed performance", "The base model must have memorized the manual", "All other benchmarks are clean"}, 0,
+		"Isolating the retrieval channel is more informative than attributing the score to an unobserved training process.",
+	},
+	"ai-eval-voice": {
+		"A video call app reports low connection latency after excluding failed calls. Which companion measure is essential?",
+		[]string{"The number of icons in the app", "Connection failure rate across all attempts", "The mean resolution of successful calls"}, 1,
+		"A conditional duration can look excellent while many attempts never complete.",
+	},
+	"ai-eval-launch": {
+		"Two versions of a tutoring tool share a limited instructor pool. Why examine queue-level assignment?",
+		[]string{"It always gives a larger sample", "It removes the need to track outcomes", "One version can change the waiting time experienced by the other"}, 2,
+		"Shared resources can create interference across treatment arms.",
+	},
+	"ai-eval-autonomy": {
+		"An overnight data import reports success after recovery, but two invoices now appear twice. What test was missing?",
+		[]string{"Independent final-state reconciliation across retries", "A longer completion message", "Another check of the process exit code"}, 0,
+		"A successful process exit does not prove exactly one durable effect per record.",
+	},
 }

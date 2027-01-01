@@ -31,13 +31,15 @@ To **keep your work**, run `make setup` once, set `DATABASE_URL` to a dedicated 
 2. In **CV & LinkedIn**, import a text-based PDF or paste text. Check the extraction, tailor an edition to the role and print the CV to PDF.
 3. In **Interview training**, choose **LeetCode** and open *Track a running balance*. Step through the example, write a solution, run the tests and rate your attempt to schedule the next review.
 
-The courses include 30 original coding lessons, 18 system design cases and 24 AI engineering cases. Mock interviews add time limits and follow-up questions.
+The courses include 30 original coding lessons, 18 system design cases and 49 AI engineering cases. Mock interviews add time limits and follow-up questions.
+
+For [eval engineering](docs/evals.md), choose **AI & LLMs → Practice evals**. Build a test suite, catch a false pass and decide whether to release an agent. The 25 cases include 15 coding labs and six interactive examples.
 
 | [CV & LinkedIn](docs/images/career.png) | [Coding](docs/images/lesson.png) |
 | --- | --- |
 | [![CV editor and printable preview](docs/images/career.png)](docs/images/career.png) | [![Python exercise with a worked example and five passing tests](docs/images/lesson.png)](docs/images/lesson.png) |
 | **[System design](docs/images/design.png)** | **[AI & LLMs](docs/images/training.png)** |
-| [![A short link design interview with guided steps](docs/images/design.png)](docs/images/design.png) | [![Study plan for AI engineering interviews](docs/images/training.png)](docs/images/training.png) |
+| [![A short link design interview with guided steps](docs/images/design.png)](docs/images/design.png) | [![Eval engineering path in the AI interview study plan](docs/images/training.png)](docs/images/training.png) |
 
 ## Add a hiring board
 

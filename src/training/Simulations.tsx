@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { Switch } from '../ui'
+import { number, Slider } from './ModelSlider'
+import { Suite, Sampling, Rubric, Judge, Power, Voice } from './EvalSimulations'
 import './simulations.css'
 
 // Each model uses a small worked example separate from the scored case.
@@ -12,6 +14,12 @@ const models = new Map([
   ['ai-attention', { title: 'Change a future token', Demo: Attention }],
   ['ai-serving', { title: 'Budget a KV cache', Demo: Cache }],
   ['ai-kernel', { title: 'Update a running softmax', Demo: Softmax }],
+  ['ai-eval-support', { title: 'Build a test suite', Demo: Suite }],
+  ['ai-eval-sample', { title: 'Stratify a sample', Demo: Sampling }],
+  ['ai-eval-helpful', { title: 'Calibrate a rubric', Demo: Rubric }],
+  ['ai-eval-judge', { title: 'Route uncertain judgments', Demo: Judge }],
+  ['ai-eval-power', { title: 'Plan a paired experiment', Demo: Power }],
+  ['ai-eval-voice', { title: 'Measure audible delay', Demo: Voice }],
 ])
 
 export function hasSimulation(id: string) {
@@ -37,39 +45,6 @@ export function Simulation({ id }: { id: string }) {
         </button>
       </div>
     </details>
-  )
-}
-
-const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
-
-function Slider({
-  label,
-  min,
-  max,
-  step = 1,
-  value,
-  set,
-}: {
-  label: string
-  min: number
-  max: number
-  step?: number
-  value: number
-  set: (value: number) => void
-}) {
-  return (
-    <label className="modelSlider">
-      <span>{label}</span>
-      <strong aria-hidden>{number(value)}</strong>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => set(event.target.valueAsNumber)}
-      />
-    </label>
   )
 }
 

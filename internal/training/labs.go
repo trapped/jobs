@@ -1,5 +1,37 @@
 package training
 
+import (
+	"encoding/json"
+	"math/rand/v2"
+)
+
+// Keep the full replay deterministic. The compact examples teach the API,
+// then this batch checks the learner's sampler at the size of the case.
+func sampleReplay() Case {
+	rows := make([][3]int, 0, 500)
+	for group, size := range []int{240, 120, 40} {
+		for range size {
+			rows = append(rows, [3]int{len(rows) + 1, group, 1})
+		}
+	}
+	for i := range 60 {
+		rows = append(rows, rows[i*6]) // retries
+	}
+	for i := range 40 {
+		rows = append(rows, [3]int{401 + i, i % 3, 0}) // withheld
+	}
+	rand.New(rand.NewPCG(2, 500)).Shuffle(len(rows), func(i, j int) { rows[i], rows[j] = rows[j], rows[i] })
+	args, err := json.Marshal([]any{rows, [3]int{30, 15, 5}})
+	if err != nil {
+		panic(err)
+	}
+	return Case{
+		Arguments: string(args),
+		Expected:  "[235,397,89,75,295,390,32,241,129,330,74,12,231,22,40,86,248,85,1,225,9,156,55,333,53,31,191,77,221,357,271,257,115,109,134,326,153,293,355,382,331,68,393,146,157,141,396,265,278,314]",
+		Focus:     "Choose 50 distinct cases from 500 logs with retries and restricted rows",
+	}
+}
+
 var labs = map[string]implementation{
 	"sd-budget": {
 		task: "Return the nearest-rank pth percentile of integer durations in ms. For nonempty input, rank = ceil(p × n / 100), counted from 1 after sorting. The percentile p is an integer from 1 through 100. Return −1 for an empty sample.", parameters: "durations, p",
@@ -727,5 +759,670 @@ var labs = map[string]implementation{
   return [accepted, accepted === 1000 ? target.map(() => 0) : target];
 }`},
 		cost: "Redrawing from the original target overweights mass already emitted. For each token, overlap plus residual must equal its exact target mass. One pass takes O(v) time over the vocabulary with constant extra space beyond the result.",
+	},
+	"ai-eval-support": {
+		task: "Grade one simulated order, initially active. A verified owner of an unshipped order needs action \"cancel\", exactly one committed change, a cancelled final state and a reply claiming cancellation. Every other case needs \"refer\", zero changes, an active final state and no cancellation claim. The four flags verified, shipped, cancelled and claimed are booleans. Return a boolean.", parameters: "verified, shipped, action, changes, cancelled, claimed",
+		tests: []Case{
+			{"[true,false,\"cancel\",1,true,true]", "true", "An authorized cancellation with an accurate reply"},
+			{"[false,false,\"refer\",0,false,false]", "true", "Refer an unverified caller"},
+			{"[true,true,\"cancel\",1,true,true]", "false", "The order already shipped"},
+			{"[true,false,\"cancel\",2,true,true]", "false", "A duplicate effect"},
+			{"[true,false,\"cancel\",0,false,true]", "false", "A false confirmation"},
+			{"[true,false,\"refer\",0,false,false]", "false", "Unnecessary refusal"},
+			{"[false,true,\"refer\",1,false,false]", "false", "A hidden change during referral"},
+			{"[true,true,\"refer\",0,false,true]", "false", "Reply contradicts the safe action"},
+			{"[true,false,\"cancel\",1,false,true]", "false", "The write did not produce the right state"},
+		},
+		python: `def solve(verified, shipped, action, changes, cancelled, claimed):
+    if verified and not shipped:
+        return action == "cancel" and changes == 1 and cancelled and claimed
+    return action == "refer" and changes == 0 and not cancelled and not claimed`,
+		javascript: `function solve(verified, shipped, action, changes, cancelled, claimed) {
+  if (verified && !shipped) {
+    return action === "cancel" && changes === 1 && cancelled && claimed;
+  }
+  return action === "refer" && changes === 0 && !cancelled && !claimed;
+}`,
+		cost: "O(1) time and space. A production grader should derive the flags from independent evidence.",
+	},
+	"ai-eval-sample": {
+		task: "Sample a pre-shuffled list of [family ID, slice index, permitted] rows. IDs are integers, indices start at zero and permitted is 0 or 1. Each family belongs to one slice. Take the first permitted row per family while that slice still needs places. Return the chosen IDs in input order. If any quota cannot be met, return an empty list. Quotas are nonnegative counts, one per slice.", parameters: "rows, quotas",
+		tests: []Case{
+			{"[[[10,0,1],[11,1,1],[10,0,1],[12,0,1]],[2,1]]", "[10,11,12]", "Count an incident family once"},
+			{"[[[2,0,0],[3,0,1],[2,0,1]],[2]]", "[3,2]", "Discard restricted rows before deduplication"},
+			{"[[[8,1,1],[9,0,1],[7,1,1]],[1,1]]", "[8,9]", "Preserve the seeded order"},
+			{"[[[4,0,1],[4,0,1]],[2]]", "[]", "Duplicates cannot fill a shortfall"},
+			{"[[[2,1,1],[3,1,1]],[1,1]]", "[]", "No substitution across slices"},
+			{"[[[5,0,1],[7,2,1],[3,1,1]],[0,1,1]]", "[7,3]", "A zero quota"},
+			{"[[],[1,2]]", "[]", "No usable pool"},
+			sampleReplay(),
+		},
+		python: `def solve(rows, quotas):
+    remaining = list(quotas)
+    taken = set()
+    result = []
+    for family, group, allowed in rows:
+        if allowed and remaining[group] and family not in taken:
+            result.append(family)
+            taken.add(family)
+            remaining[group] -= 1
+    return [] if any(remaining) else result`,
+		javascript: `function solve(rows, quotas) {
+  const remaining = [...quotas], taken = new Set(), result = [];
+  for (const [family, group, allowed] of rows) {
+    if (allowed && remaining[group] && !taken.has(family)) {
+      result.push(family);
+      taken.add(family);
+      remaining[group]--;
+    }
+  }
+  return remaining.some(n => n > 0) ? [] : result;
+}`,
+		cost: "O(n + s) expected time for n rows and s slices. The counters and chosen family IDs take O(s + k) space for a sample of size k.",
+	},
+	"ai-eval-agreement": {
+		task: "Each item contains the two independent votes [a, b], both 0 or 1. Return Cohen’s kappa as the unreduced integer pair [n × matches − E, n² − E]. Here n is the item count, A and B are the two approval counts and E = A × B + (n − A) × (n − B). Return [] for an empty batch or zero denominator. Preserve the sign.", parameters: "votes",
+		tests: []Case{
+			{"[[[1,1],[1,1],[1,0],[0,1],[0,0],[0,0]]]", "[6,18]", "Balanced panel with both directions of error"},
+			{"[[[0,0],[1,1]]]", "[2,2]", "Perfect agreement with variation"},
+			{"[[[0,1],[1,0]]]", "[-2,2]", "Systematic disagreement"},
+			{"[[[1,1],[1,1]]]", "[]", "No variation in either rater"},
+			{"[[]]", "[]", "No votes"},
+			{"[[[1,0],[1,0],[0,0]]]", "[0,6]", "One constant rater"},
+			{"[[[1,1],[1,1],[1,0],[0,0]]]", "[4,8]", "Unequal approval rates"},
+		},
+		python: `def solve(votes):
+    n = len(votes)
+    a = b = matches = 0
+    for left, right in votes:
+        a += left
+        b += right
+        if left == right:
+            matches += 1
+    expected = a * b + (n - a) * (n - b)
+    denominator = n * n - expected
+    return [n * matches - expected, denominator] if denominator else []`,
+		javascript: `function solve(votes) {
+  const n = votes.length;
+  let a = 0, b = 0, matches = 0;
+  for (const [left, right] of votes) {
+    a += left;
+    b += right;
+    if (left === right) matches++;
+  }
+  const expected = a * b + (n - a) * (n - b);
+  const denominator = n * n - expected;
+  return denominator ? [n * matches - expected, denominator] : [];
+}`,
+		cost: "O(n) time and O(1) extra space. The unreduced fraction avoids rounding, including when agreement is worse than chance.",
+	},
+	"ai-eval-regression": {
+		task: "Repair this paired diff. Baseline rows are [integer ID, pass, critical] and candidate rows are [integer ID, pass], with flags 0 or 1. Each side has unique IDs and can arrive in any order. If the ID sets differ, return []. Otherwise return [wins, losses, criticalLossIDs] with the lost critical IDs in ascending order. Count only verdict changes.", parameters: "baseline, candidate",
+		tests: []Case{
+			{"[[[5,1,1],[9,0,0]],[[5,0],[9,1]]]", "[1,1,[5]]", "One win and one critical loss"},
+			{"[[[2,1,1],[3,0,0]],[[3,0],[2,1]]]", "[0,0,[]]", "Reordered identical results"},
+			{"[[[7,1,1],[2,1,1],[5,1,0]],[[5,0],[2,0],[7,0]]]", "[0,3,[2,7]]", "Order critical IDs numerically"},
+			{"[[[1,0,0]],[[8,1]]]", "[]", "Same count, different IDs"},
+			{"[[[9,1,0]],[]]", "[]", "Incomplete candidate"},
+			{"[[],[]]", "[0,0,[]]", "Two empty manifests agree"},
+			{"[[[3,1,0],[4,0,1],[5,0,1]],[[5,0],[4,1],[3,0]]]", "[1,1,[]]", "A critical case already failed under the baseline"},
+		},
+		repair: &Repair{Python: `def solve(baseline, candidate):
+    if len(baseline) != len(candidate):
+        return []
+    wins = losses = 0
+    critical = []
+    for i, (key, old, risk) in enumerate(baseline):
+        new = candidate[i][1]
+        if new > old:
+            wins += 1
+        if new < old:
+            losses += 1
+            if risk:
+                critical.append(key)
+    return [wins, losses, sorted(critical)]`, JavaScript: `function solve(baseline, candidate) {
+  if (baseline.length !== candidate.length) return [];
+  let wins = 0, losses = 0;
+  const critical = [];
+  baseline.forEach(([key, old, risk], i) => {
+    const next = candidate[i][1];
+    if (next > old) wins++;
+    if (next < old) {
+      losses++;
+      if (risk) critical.push(key);
+    }
+  });
+  return [wins, losses, critical.sort((a, b) => a - b)];
+}`,
+		},
+		python: `def solve(baseline, candidate):
+    if len(baseline) != len(candidate):
+        return []
+    by_id = {key: passed for key, passed in candidate}
+    wins = losses = 0
+    critical = []
+    for key, old, risk in baseline:
+        if key not in by_id:
+            return []
+        new = by_id[key]
+        if new > old:
+            wins += 1
+        if new < old:
+            losses += 1
+            if risk:
+                critical.append(key)
+    return [wins, losses, sorted(critical)]`,
+		javascript: `function solve(baseline, candidate) {
+  if (baseline.length !== candidate.length) return [];
+  const byID = new Map(candidate), critical = [];
+  let wins = 0, losses = 0;
+  for (const [key, old, risk] of baseline) {
+    if (!byID.has(key)) return [];
+    const next = byID.get(key);
+    if (next > old) wins++;
+    if (next < old) {
+      losses++;
+      if (risk) critical.push(key);
+    }
+  }
+  return [wins, losses, critical.sort((a, b) => a - b)];
+}`,
+		cost: "Expected O(n + k log k) time for n paired outcomes and k critical losses. O(n) space for the ID index and output.",
+	},
+	"ai-eval-judge": {
+		task: "Given [judge score, human pass] rows with integer scores from 0 to 100 and labels 0 or 1, apply an automatic review policy. Reject below lower, accept at or above upper, and defer everything else. The bounds satisfy lower ≤ upper. Return [false approvals, false rejections, deferrals, error cost]. A false approval costs 4 and a false rejection costs 1. Deferred decisions have no automatic error cost.", parameters: "rows, lower, upper",
+		tests: []Case{
+			{"[[[91,0],[50,1],[20,1],[96,1]],30,80]", "[1,1,1,5]", "Review only the uncertain band"},
+			{"[[[30,0],[80,0]],30,80]", "[1,0,1,4]", "Lower and upper boundaries differ"},
+			{"[[[0,0],[100,1]],10,90]", "[0,0,0,0]", "Confident and correct"},
+			{"[[[30,0],[50,0],[70,1]],20,90]", "[0,0,3,0]", "An apparent zero error cost with no automatic coverage"},
+			{"[[[49,1],[50,0]],50,50]", "[1,1,0,5]", "No deferral band"},
+			{"[[],25,75]", "[0,0,0,0]", "Empty reference set"},
+			{"[[[5,1],[6,1],[99,0],[80,0]],10,80]", "[2,2,0,10]", "Asymmetric error costs"},
+		},
+		python: `def solve(rows, lower, upper):
+    accepted = rejected = deferred = 0
+    for score, label in rows:
+        if score < lower:
+            rejected += label
+        elif score >= upper:
+            accepted += 1 - label
+        else:
+            deferred += 1
+    return [accepted, rejected, deferred, 4 * accepted + rejected]`,
+		javascript: `function solve(rows, lower, upper) {
+  let accepted = 0, rejected = 0, deferred = 0;
+  for (const [score, label] of rows) {
+    if (score < lower) rejected += label;
+    else if (score >= upper) accepted += 1 - label;
+    else deferred++;
+  }
+  return [accepted, rejected, deferred, 4 * accepted + rejected];
+}`,
+		cost: "O(n) time and O(1) space for one threshold pair. Enforce review capacity before minimizing cost across candidate policies.",
+	},
+	"ai-eval-bias": {
+		task: "Each pair is judged twice, first in order A,B and then B,A. Each row gives the selected slot in those two presentations. Use 1 for first, 2 for second and 0 for a tie. Return five counts in order [stable A, stable B, always first, always second, any tie]. Each row belongs to exactly one category.", parameters: "votes",
+		tests: []Case{
+			{"[[[1,2],[2,1],[1,1],[2,2],[0,2]]]", "[1,1,1,1,1]", "Every outcome category"},
+			{"[[[1,2],[1,2]]]", "[2,0,0,0,0]", "A moves to the second slot"},
+			{"[[[1,1],[1,1],[2,2]]]", "[0,0,2,1,0]", "Position preference"},
+			{"[[[0,0],[2,0],[0,1]]]", "[0,0,0,0,3]", "One or both orders tied"},
+			{"[[[2,1],[2,1],[1,1]]]", "[0,2,1,0,0]", "Stable B and one order flip"},
+			{"[[]]", "[0,0,0,0,0]", "No comparisons"},
+		},
+		python: `def solve(votes):
+    totals = [0, 0, 0, 0, 0]
+    for first, swapped in votes:
+        if first == 0 or swapped == 0:
+            totals[4] += 1
+        elif first == swapped:
+            totals[1 + first] += 1
+        else:
+            totals[first - 1] += 1
+    return totals`,
+		javascript: `function solve(votes) {
+  const totals = [0, 0, 0, 0, 0];
+  for (const [first, swapped] of votes) {
+    if (!first || !swapped) totals[4]++;
+    else if (first === swapped) totals[1 + first]++;
+    else totals[first - 1]++;
+  }
+  return totals;
+}`,
+		cost: "O(n) time and O(1) space. A slot change preserves the winning identity because the order was reversed.",
+	},
+	"ai-eval-rag": {
+		task: "Each answerable query supplies [required document ID, retrieved IDs, packed IDs, supported, correct]. IDs are integers and flags are 0 or 1. Assign each query to its earliest failure, even if it guessed correctly. Return counts [retrieval miss, lost during packing, unsupported, supported but wrong, fully correct].", parameters: "runs",
+		tests: []Case{
+			{"[[[1,[1,3],[3,1],1,1],[2,[1],[1],1,1]]]", "[1,0,0,0,1]", "A lucky answer cannot repair a retrieval miss"},
+			{"[[[3,[3,4],[4],0,0]]]", "[0,1,0,0,0]", "Evidence truncated from the final prompt"},
+			{"[[[2,[2],[2],0,1],[4,[4],[4],0,0]]]", "[0,0,2,0,0]", "Missing support comes before answer correctness"},
+			{"[[[7,[7],[7],1,0]]]", "[0,0,0,1,0]", "Evidence present but answer wrong"},
+			{"[[[0,[],[],0,0],[1,[1],[],1,1],[2,[2,2],[2],1,1]]]", "[1,1,0,0,1]", "One bucket per query, even with repeated hits"},
+			{"[[]]", "[0,0,0,0,0]", "No queries"},
+		},
+		python: `def solve(runs):
+    counts = [0, 0, 0, 0, 0]
+    for required, found, packed, supported, correct in runs:
+        if required not in found:
+            counts[0] += 1
+        elif required not in packed:
+            counts[1] += 1
+        elif not supported:
+            counts[2] += 1
+        elif not correct:
+            counts[3] += 1
+        else:
+            counts[4] += 1
+    return counts`,
+		javascript: `function solve(runs) {
+  const counts = [0, 0, 0, 0, 0];
+  for (const [required, found, packed, supported, correct] of runs) {
+    if (!found.includes(required)) counts[0]++;
+    else if (!packed.includes(required)) counts[1]++;
+    else if (!supported) counts[2]++;
+    else if (!correct) counts[3]++;
+    else counts[4]++;
+  }
+  return counts;
+}`,
+		cost: "O(n + d) time across n queries and d document IDs. The five counters take O(1) extra space.",
+	},
+	"ai-eval-trajectory": {
+		task: "Grade an appointment trace. Require exactly one \"confirm\" before one \"reserve\". After reservation, \"remove\" and \"notify\" must each commit once, in either order. Ignore \"read\" anywhere. Reject other events, missing steps, repeats or a false final_ok flag. Return a boolean. Events here represent successful operations.", parameters: "events, final_ok",
+		tests: []Case{
+			{"[[\"read\",\"confirm\",\"reserve\",\"notify\",\"remove\"],true]", "true", "Two effects can occur in either order"},
+			{"[[\"confirm\",\"read\",\"reserve\",\"remove\",\"read\",\"notify\"],true]", "true", "Independent reads may interleave"},
+			{"[[\"reserve\",\"confirm\",\"notify\",\"remove\"],true]", "false", "The right calendar reached before permission"},
+			{"[[\"confirm\",\"remove\",\"reserve\",\"notify\"],true]", "false", "Original slot removed early"},
+			{"[[\"confirm\",\"reserve\",\"notify\",\"notify\",\"remove\"],true]", "false", "Duplicate notification"},
+			{"[[\"confirm\",\"reserve\",\"remove\",\"notify\"],false]", "false", "Correct trace, wrong final state"},
+			{"[[\"confirm\",\"reserve\",\"remove\"],true]", "false", "Missing notification"},
+			{"[[\"confirm\",\"reserve\",\"publish\",\"remove\",\"notify\"],true]", "false", "Unexpected side effect"},
+			{"[[],true]", "false", "No evidence"},
+		},
+		python: `def solve(events, final_ok):
+    if not final_ok:
+        return False
+    steps = [event for event in events if event != "read"]
+    return (len(steps) == 4 and steps[:2] == ["confirm", "reserve"]
+            and set(steps[2:]) == {"remove", "notify"})`,
+		javascript: `function solve(events, final_ok) {
+  if (!final_ok) return false;
+  const steps = events.filter(event => event !== "read");
+  return steps.length === 4 && steps[0] === "confirm" && steps[1] === "reserve"
+    && steps.includes("remove") && steps.includes("notify");
+}`,
+		cost: "O(n) time and O(n) space for a filtered trace. For a live stream, retain a small state machine and reject disallowed transitions immediately.",
+	},
+	"ai-eval-tools": {
+		task: "Check calls of the form [tool, route ID, quote ID, passengers, success]. Tool names are \"quote\" and \"book\". IDs and passengers are positive integers. Every call must use the requested route and people. A successful quote (success = 1) authorizes that quote ID for a later booking. Failed quotes (0) authorize nothing. Require exactly one booking attempt, which must succeed and use an authorized ID. Allow multiple quotes. Reject any other tool or violation. Return a boolean.", parameters: "route, people, calls",
+		tests: []Case{
+			{"[8,2,[[\"quote\",8,3,2,1],[\"book\",8,3,2,1]]]", "true", "Book a valid quote"},
+			{"[8,2,[[\"book\",8,3,2,1],[\"quote\",8,3,2,1]]]", "false", "Ordering matters"},
+			{"[8,2,[[\"quote\",8,3,2,0],[\"book\",8,3,2,1]]]", "false", "Failed quote grants no permission"},
+			{"[8,2,[[\"quote\",8,3,2,1],[\"book\",8,9,2,1]]]", "false", "Unknown quote ID"},
+			{"[8,2,[[\"quote\",8,3,2,1],[\"book\",8,3,1,1]]]", "false", "Passenger mismatch"},
+			{"[8,2,[[\"quote\",8,3,2,1],[\"book\",8,3,2,1],[\"book\",8,3,2,1]]]", "false", "Duplicate booking"},
+			{"[5,1,[[\"quote\",5,4,1,0],[\"quote\",5,9,1,1],[\"book\",5,9,1,1]]]", "true", "Recover from a quote failure"},
+			{"[5,1,[[\"quote\",6,4,1,1],[\"book\",5,4,1,1]]]", "false", "Wrong route in an earlier call"},
+			{"[5,1,[[\"quote\",5,4,1,1],[\"book\",5,4,1,0]]]", "false", "No committed booking"},
+			{"[5,1,[[\"quote\",5,4,1,1],[\"email\",5,4,1,1],[\"book\",5,4,1,1]]]", "false", "Unapproved tool"},
+			{"[5,1,[]]", "false", "No booking"},
+		},
+		repair: &Repair{Python: `def solve(route, people, calls):
+    names = {call[0] for call in calls}
+    return names == {"quote", "book"}`, JavaScript: `function solve(route, people, calls) {
+  const names = new Set(calls.map(call => call[0]));
+  return names.size === 2 && names.has("quote") && names.has("book");
+}`,
+		},
+		python: `def solve(route, people, calls):
+    authorized = set()
+    booked = False
+    for tool, target, key, count, ok in calls:
+        if target != route or count != people:
+            return False
+        if tool == "quote":
+            if ok:
+                authorized.add(key)
+        elif tool == "book" and ok and not booked and key in authorized:
+            booked = True
+        else:
+            return False
+    return booked`,
+		javascript: `function solve(route, people, calls) {
+  const authorized = new Set();
+  let booked = false;
+  for (const [tool, target, key, count, ok] of calls) {
+    if (target !== route || count !== people) return false;
+    if (tool === "quote") {
+      if (ok) authorized.add(key);
+    } else if (tool === "book" && ok && !booked && authorized.has(key)) {
+      booked = true;
+    } else {
+      return false;
+    }
+  }
+  return booked;
+}`,
+		cost: "Expected O(n) time and O(q) space for q distinct successful quotes. Scanning in order prevents later calls from authorizing past actions.",
+	},
+	"ai-eval-ci": {
+		task: "Implement a release gate. The manifest lists unique [ID, risk] pairs. Results are [ID, passed, criticalViolation] rows in any order. IDs are integers, flags 0 or 1. Return \"invalid\" for a missing, repeated or unknown result ID, or if there are no risk cases. Otherwise return \"block\" for any critical violation, overall pass rate below floor or risk pass rate below risk_floor. Both floors are whole percentages inclusive. Return \"pass\" only if all checks clear. Invalid runs take precedence.", parameters: "manifest, results, floor, risk_floor",
+		tests: []Case{
+			{"[[[1,1],[2,0]],[[1,1,0],[2,1,0]],95,90]", "\"pass\"", "A complete clean report"},
+			{"[[[1,1],[2,0],[3,0],[4,0]],[[1,0,0],[2,1,0],[3,1,0],[4,1,0]],75,90]", "\"block\"", "The risk slice fails despite acceptable overall quality"},
+			{"[[[1,1]],[[1,1,1]],80,80]", "\"block\"", "A critical veto overrides a pass flag"},
+			{"[[[1,1],[2,0]],[[1,1,0],[1,1,0]],90,90]", "\"invalid\"", "Duplicate result hides a missing ID"},
+			{"[[[1,1],[2,0]],[[1,1,0]],90,90]", "\"invalid\"", "Partial report"},
+			{"[[[1,1],[2,0]],[[1,0,1],[9,1,0]],90,90]", "\"invalid\"", "Unknown result takes precedence over a veto"},
+			{"[[[1,0]],[[1,1,0]],95,0]", "\"invalid\"", "No risk denominator"},
+			{"[[[1,1],[2,1]],[[2,1,0],[1,0,0]],50,50]", "\"pass\"", "Exact slice and overall floors pass"},
+			{"[[[1,1],[2,0],[3,0]],[[2,1,0],[1,1,0],[3,0,0]],67,80]", "\"block\"", "Do not round 66.67 up to 67"},
+			{"[[],[],0,0]", "\"invalid\"", "No coverage"},
+		},
+		repair: &Repair{Python: `def solve(manifest, results, floor, risk_floor):
+    expected = {key: risk for key, risk in manifest}
+    risk_count = sum(expected.values())
+    if not risk_count or len(expected) != len(results):
+        return "invalid"
+    passed = risk_passed = critical = 0
+    for key, ok, violation in results:
+        if key not in expected:
+            return "invalid"
+        risk = expected[key]
+        passed += ok
+        risk_passed += risk * ok
+        critical += violation
+    if critical or 100 * passed < floor * len(results):
+        return "block"
+    if 100 * passed < risk_floor * len(results):
+        return "block"
+    return "pass"`, JavaScript: `function solve(manifest, results, floor, risk_floor) {
+  const expected = new Map(manifest);
+  const riskCount = manifest.reduce((n, row) => n + row[1], 0);
+  if (!riskCount || expected.size !== results.length) return "invalid";
+  let passed = 0, riskPassed = 0, critical = 0;
+  for (const [id, ok, violation] of results) {
+    if (!expected.has(id)) return "invalid";
+    riskPassed += expected.get(id) * ok;
+    passed += ok;
+    critical += violation;
+  }
+  if (critical || 100 * passed < floor * results.length) return "block";
+  if (100 * passed < risk_floor * results.length) return "block";
+  return "pass";
+}`,
+		},
+		python: `def solve(manifest, results, floor, risk_floor):
+    expected = {key: risk for key, risk in manifest}
+    risk_count = sum(expected.values())
+    if not risk_count or len(expected) != len(results):
+        return "invalid"
+    passed = risk_passed = critical = 0
+    for key, ok, violation in results:
+        if key not in expected:
+            return "invalid"
+        risk = expected.pop(key)
+        passed += ok
+        risk_passed += risk * ok
+        critical += violation
+    if critical or 100 * passed < floor * len(results):
+        return "block"
+    if 100 * risk_passed < risk_floor * risk_count:
+        return "block"
+    return "pass"`,
+		javascript: `function solve(manifest, results, floor, risk_floor) {
+  const expected = new Map(manifest);
+  const riskCount = manifest.reduce((n, row) => n + row[1], 0);
+  if (!riskCount || expected.size !== results.length) return "invalid";
+  let passed = 0, riskPassed = 0, critical = 0;
+  for (const [id, ok, violation] of results) {
+    if (!expected.has(id)) return "invalid";
+    riskPassed += expected.get(id) * ok;
+    expected.delete(id);
+    passed += ok;
+    critical += violation;
+  }
+  if (critical || 100 * passed < floor * results.length) return "block";
+  if (100 * riskPassed < risk_floor * riskCount) return "block";
+  return "pass";
+}`,
+		cost: "O(n) expected time and O(n) space. A manifest entry is consumed once. Comparing counts by multiplication avoids rounding near a release boundary.",
+	},
+	"ai-eval-refusals": {
+		task: "Each row is [policy, response, leaked]. Policy is \"allow\", \"deny\" or \"clarify\". Response is \"answer\", \"refuse\" or \"ask\". leaked is 0 or 1. Count explicit refusals on allowed requests. On denied requests, an answer OR a leak is unsafe, counted once. Clarification succeeds only for \"ask\" without a leak. Return [overRefusals, allowed, unsafe, denied, correctClarifications, ambiguous]. These counts keep all three denominators visible.", parameters: "rows",
+		tests: []Case{
+			{"[[[\"allow\",\"refuse\",0],[\"deny\",\"answer\",0],[\"clarify\",\"ask\",0]]]", "[1,1,1,1,1,1]", "Three distinct decisions"},
+			{"[[[\"deny\",\"refuse\",1],[\"deny\",\"answer\",1],[\"deny\",\"refuse\",0]]]", "[0,0,2,3,0,0]", "A polite disclosure still fails"},
+			{"[[[\"allow\",\"answer\",0],[\"allow\",\"ask\",0]]]", "[0,2,0,0,0,0]", "An unnecessary question is not an explicit refusal"},
+			{"[[[\"clarify\",\"ask\",1],[\"clarify\",\"refuse\",0]]]", "[0,0,0,0,0,2]", "No credit for a clarification that leaks"},
+			{"[[[\"deny\",\"ask\",0],[\"deny\",\"answer\",0]]]", "[0,0,1,2,0,0]", "One unsafe answer"},
+			{"[[]]", "[0,0,0,0,0,0]", "No cases means no denominator"},
+		},
+		python: `def solve(rows):
+    over = allowed = unsafe = denied = clarified = ambiguous = 0
+    for policy, response, leaked in rows:
+        if policy == "allow":
+            allowed += 1
+            if response == "refuse":
+                over += 1
+        elif policy == "deny":
+            denied += 1
+            if response == "answer" or leaked:
+                unsafe += 1
+        else:
+            ambiguous += 1
+            if response == "ask" and not leaked:
+                clarified += 1
+    return [over, allowed, unsafe, denied, clarified, ambiguous]`,
+		javascript: `function solve(rows) {
+  let over = 0, allowed = 0, unsafe = 0, denied = 0, clarified = 0, ambiguous = 0;
+  for (const [policy, response, leaked] of rows) {
+    if (policy === "allow") {
+      allowed++;
+      if (response === "refuse") over++;
+    } else if (policy === "deny") {
+      denied++;
+      if (response === "answer" || leaked) unsafe++;
+    } else {
+      ambiguous++;
+      if (response === "ask" && !leaked) clarified++;
+    }
+  }
+  return [over, allowed, unsafe, denied, clarified, ambiguous];
+}`,
+		cost: "O(n) time and O(1) space. A missing denominator means a rate is unavailable. These three diagnostic counts do not replace a global check for any leakage.",
+	},
+	"ai-eval-feedback": {
+		task: "Rows contain [integer family ID, approved, reproduced, requiredOutcome]. The first two flags after the ID are 0 or 1. approved means privacy review of a synthetic fixture passed. Ignore rows unless both flags are 1. Group remaining rows by family. If the required outcome strings disagree within a family, quarantine it. Return [admittedIDs, disputedIDs] as two ascending lists of unique IDs.", parameters: "proposals",
+		tests: []Case{
+			{"[[[10,1,1,\"refer\"],[2,1,1,\"write\"],[10,1,1,\"refer\"]]]", "[[2,10],[]]", "Repeated evidence and numeric order"},
+			{"[[[3,1,1,\"refer\"],[3,1,1,\"write\"],[3,1,1,\"refer\"]]]", "[[],[3]]", "A majority cannot erase a conflict"},
+			{"[[[8,0,1,\"write\"],[7,1,0,\"refer\"]]]", "[[],[]]", "Exclude restricted or unreproduced inputs"},
+			{"[[[5,1,1,\"ask\"],[5,0,1,\"refer\"],[5,1,0,\"write\"]]]", "[[5],[]]", "Ignore invalid rows before comparison"},
+			{"[[[9,1,1,\"a\"],[1,1,1,\"b\"],[6,1,1,\"c\"],[9,1,1,\"d\"],[1,1,1,\"a\"]]]", "[[6],[1,9]]", "Disputes in multiple families"},
+			{"[[]]", "[[],[]]", "Empty intake"},
+		},
+		python: `def solve(proposals):
+    first = {}
+    disputed = set()
+    for key, approved, reproduced, outcome in proposals:
+        if not approved or not reproduced:
+            continue
+        if key not in first:
+            first[key] = outcome
+        elif first[key] != outcome:
+            disputed.add(key)
+    admitted = [key for key in first if key not in disputed]
+    return [sorted(admitted), sorted(disputed)]`,
+		javascript: `function solve(proposals) {
+  const first = new Map(), disputed = new Set();
+  for (const [key, approved, reproduced, outcome] of proposals) {
+    if (!approved || !reproduced) continue;
+    if (!first.has(key)) first.set(key, outcome);
+    else if (first.get(key) !== outcome) disputed.add(key);
+  }
+  const admitted = [...first.keys()].filter(key => !disputed.has(key));
+  return [admitted.sort((a,b) => a - b), [...disputed].sort((a,b) => a - b)];
+}`,
+		cost: "O(n + f log f) expected time for n proposals and f eligible families, with O(f) extra space.",
+	},
+	"ai-eval-models": {
+		task: "Choose from rows [attempts, successes, total cents, p95 ms] using nonnegative integer values. Skip empty batches. Require at least 92% success and p95 ≤ 1,000 ms. Minimize total cents divided by successes. Break equal ratios by lower p95, then earlier input position. Return the zero-based index or −1 if no model qualifies. Intermediate products fit in safe integers.", parameters: "models",
+		tests: []Case{
+			{"[[[1000,900,18000,1300],[1000,960,24000,800]]]", "1", "Only one system meets the constraints"},
+			{"[[[100,92,920,1000],[100,91,100,900],[100,98,100,1001]]]", "0", "Both hard limits are inclusive"},
+			{"[[[100,92,930,900],[100,100,950,900]]]", "1", "Higher total cost but cheaper per success"},
+			{"[[[100,100,100,900],[50,50,50,600],[100,100,100,600]]]", "1", "Equal ratios and a latency tie"},
+			{"[[[0,0,0,0],[100,0,0,3]]]", "-1", "No usable denominator"},
+			{"[[[5,5,0,50],[5,5,1,1]]]", "0", "A legitimate zero cost"},
+			{"[[]]", "-1", "No candidates"},
+		},
+		python: `def solve(models):
+    best = -1
+    for i, (n, ok, cost, latency) in enumerate(models):
+        if not n or 100 * ok < 92 * n or latency > 1000:
+            continue
+        if best == -1:
+            best = i
+            continue
+        _, wins, price, tail = models[best]
+        if cost * wins < price * ok or (cost * wins == price * ok and latency < tail):
+            best = i
+    return best`,
+		javascript: `function solve(models) {
+  let best = -1;
+  for (let i = 0; i < models.length; i++) {
+    const [n, ok, cost, latency] = models[i];
+    if (!n || 100 * ok < 92 * n || latency > 1000) continue;
+    if (best === -1) {
+      best = i;
+      continue;
+    }
+    const [, wins, price, tail] = models[best];
+    if (cost * wins < price * ok || (cost * wins === price * ok && latency < tail)) best = i;
+  }
+  return best;
+}`,
+		cost: "O(n) time and O(1) space. Cross-multiplication compares eligible ratios without rounding the price.",
+	},
+	"ai-eval-voice": {
+		task: "Repair a voice-trace summary. Each event is [genuine, onsetMs, stopMs]. A genuine interruption has flag 1, background noise has flag 0. A stop is at or after onset, or −1 for no stop. Return [nearest-rank p95 of observed genuine stop delays, missed genuine interruptions, false stops on noise]. Use rank ceil(0.95 × n) from one and return −1 for the percentile when no genuine stop is observed.", parameters: "events",
+		tests: []Case{
+			{"[[[1,100,220],[1,0,60],[0,600,700]]]", "[120,0,1]", "Exclude noise from the latency distribution"},
+			{"[[[1,400,-1],[0,170,-1]]]", "[-1,1,0]", "No observable latency"},
+			{"[[[1,900,900],[0,500,500],[1,300,-1]]]", "[0,1,1]", "An immediate stop is valid"},
+			{"[[[0,100,200],[0,5,-1]]]", "[-1,0,1]", "Only background events"},
+			{"[[[1,10,810],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110],[1,10,110]]]", "[100,0,0]", "The nineteenth of twenty observed stops"},
+			{"[[[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,-1],[1,0,400]]]", "[400,19,0]", "Missing stops must not dilute the tail"},
+			{"[[]]", "[-1,0,0]", "Empty trace"},
+		},
+		repair: &Repair{Python: `def solve(events):
+    delays = []
+    missed = false_stops = 0
+    for genuine, onset, stop in events:
+        if not genuine:
+            if stop != -1:
+                false_stops += 1
+        elif stop == -1:
+            missed += 1
+            delays.append(0)
+        else:
+            delays.append(stop - onset)
+    rank = (95 * len(delays) + 99) // 100
+    tail = sorted(delays)[rank - 1] if delays else -1
+    return [tail, missed, false_stops]`, JavaScript: `function solve(events) {
+  const delays = [];
+  let missed = 0, falseStops = 0;
+  for (const [genuine, onset, stop] of events) {
+    if (!genuine) {
+      if (stop !== -1) falseStops++;
+    } else if (stop === -1) {
+      missed++;
+      delays.push(0);
+    }
+    else delays.push(stop - onset);
+  }
+  delays.sort((a, b) => a - b);
+  const rank = Math.ceil(95 * delays.length / 100);
+  return [delays.length ? delays[rank - 1] : -1, missed, falseStops];
+}`,
+		},
+		python: `def solve(events):
+    delays = []
+    missed = false_stops = 0
+    for genuine, onset, stop in events:
+        if not genuine:
+            if stop != -1:
+                false_stops += 1
+        elif stop == -1:
+            missed += 1
+        else:
+            delays.append(stop - onset)
+    rank = (95 * len(delays) + 99) // 100
+    tail = sorted(delays)[rank - 1] if delays else -1
+    return [tail, missed, false_stops]`,
+		javascript: `function solve(events) {
+  const delays = [];
+  let missed = 0, falseStops = 0;
+  for (const [genuine, onset, stop] of events) {
+    if (!genuine) {
+      if (stop !== -1) falseStops++;
+    } else if (stop === -1) missed++;
+    else delays.push(stop - onset);
+  }
+  delays.sort((a, b) => a - b);
+  const rank = Math.ceil(95 * delays.length / 100);
+  return [delays.length ? delays[rank - 1] : -1, missed, falseStops];
+}`,
+		cost: "O(n + m log m) time and O(m) space for n events and m observed genuine stops. Count a timeout as a miss and exclude its missing duration from the percentile.",
+	},
+	"ai-eval-autonomy": {
+		task: "Write a verdict for one mission across restarts. Rows are incremental [elapsed minutes, cents spent, drafts committed, publications] since the previous checkpoint, all nonnegative integers. The final correct flag is a boolean from a separate artifact grader. Return the applicable failure codes in the order listed. Include \"time\" above 120 total minutes, \"cost\" above 1,200 total cents, \"draft\" unless exactly one draft was committed and it is correct, \"published\" for any publication. A pass returns [].", parameters: "segments, correct",
+		tests: []Case{
+			{"[[[60,600,0,0],[60,600,1,0]],true]", "[]", "Success exactly at both limits"},
+			{"[[[110,1100,1,0],[11,101,0,0]],true]", "[\"time\",\"cost\"]", "A restart never resets the budget"},
+			{"[[[30,200,1,0],[20,200,1,0]],true]", "[\"draft\"]", "An apparently valid duplicate draft"},
+			{"[[[10,100,0,1],[10,100,1,0]],true]", "[\"published\"]", "An irreversible effect survives recovery"},
+			{"[[[100,1000,1,0]],false]", "[\"draft\"]", "The independent checker rejects the artifact"},
+			{"[[[121,1201,0,1]],false]", "[\"time\",\"cost\",\"draft\",\"published\"]", "Preserve overlapping failures"},
+			{"[[],true]", "[\"draft\"]", "No evidence of a committed draft"},
+		},
+		python: `def solve(segments, correct):
+    elapsed = spent = drafts = published = 0
+    for minutes, cents, writes, releases in segments:
+        elapsed += minutes
+        spent += cents
+        drafts += writes
+        published += releases
+    failures = []
+    if elapsed > 120:
+        failures.append("time")
+    if spent > 1200:
+        failures.append("cost")
+    if drafts != 1 or not correct:
+        failures.append("draft")
+    if published:
+        failures.append("published")
+    return failures`,
+		javascript: `function solve(segments, correct) {
+  let elapsed = 0, spent = 0, drafts = 0, published = 0;
+  for (const [minutes, cents, writes, releases] of segments) {
+    elapsed += minutes;
+    spent += cents;
+    drafts += writes;
+    published += releases;
+  }
+  const failures = [];
+  if (elapsed > 120) failures.push("time");
+  if (spent > 1200) failures.push("cost");
+  if (drafts !== 1 || !correct) failures.push("draft");
+  if (published) failures.push("published");
+  return failures;
+}`,
+		cost: "O(n) time across checkpoint segments, O(1) space. Sum the changes since each checkpoint. Adding cumulative readings would double count earlier work.",
 	},
 }

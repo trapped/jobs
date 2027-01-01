@@ -23,13 +23,21 @@ func verifyInterviewEnvelope(t *testing.T, input, prompt string) {
 	id := "sd-short-links"
 	if source.Track == training.AI {
 		id = "ai-attention"
-		if !strings.Contains(prompt, "ML and LLM") || source.Language != "python" || source.Code != "synthetic implementation" || !strings.Contains(source.Task, "solve(q, k, v)") || source.TestResult != "3 passed" {
+		if strings.Contains(prompt, "fixtures and counterexamples") {
+			id = "ai-eval-support"
+		} else if !strings.Contains(prompt, "ML and LLM") {
+			t.Error("missing AI interview focus")
+		}
+		if source.Language != "python" || source.Code != "synthetic implementation" || source.TestResult != "3 passed" {
 			t.Error("wrong AI evidence")
 		}
 	} else if source.Track != training.Systems || !strings.Contains(prompt, "system design") || source.Code+source.Language+source.Task+source.TestResult != "" {
 		t.Error("unrelated code in design request")
 	}
 	l, _ := training.Lookup(id)
+	if len(l.Tests) > 0 && !strings.Contains(source.Task, "solve("+l.Parameters+")") {
+		t.Error("wrong lab signature")
+	}
 	c := l.Interview
 	if source.Case != l.Problem || source.Clarification != c.Context || !strings.Contains(source.Estimate, c.Estimate.Question) || source.FollowUp != c.FollowUp.Question || source.Response.Approach != "synthetic interview" || len(source.Response.Flow) != 1 {
 		t.Error("missing selected case or response")
@@ -55,7 +63,7 @@ func interviewWork(l training.Lesson) core.TrainingWork {
 }
 
 func TestInterviewRatings(t *testing.T) {
-	for _, id := range []string{"sd-short-links", "ai-attention"} {
+	for _, id := range []string{"sd-short-links", "ai-attention", "ai-eval-support", "ai-eval-launch"} {
 		l, _ := training.Lookup(id)
 		for _, rating := range []string{"draft", "again", "hard", "good", "easy"} {
 			if err := checkRating(l, interviewWork(l), rating); err != nil {
@@ -132,7 +140,7 @@ func TestInterviewWorkflows(t *testing.T) {
 	call.Action = "hint"
 	c.call(t, "coach_interview", call, "503 ")
 	a.AI = feedbackGateway(t)
-	for _, id := range []string{"sd-short-links", "ai-attention"} {
+	for _, id := range []string{"sd-short-links", "ai-attention", "ai-eval-support"} {
 		request := LessonRequest{Profile: one.ID, Lesson: id}
 		l := agentCall[LessonState](t, c, "get_lesson", request)
 		if l.Lesson.Interview == nil || l.LeetCodeLog != nil || l.Rev != 0 {
@@ -218,10 +226,7 @@ func TestInterviewWorkflows(t *testing.T) {
 			}
 		}
 		for _, stats := range plan.Tracks {
-			expected := 1
-			if stats.Track == training.Coding {
-				expected = 0
-			}
+			expected := map[string]int{training.Coding: 0, training.Systems: 1, training.AI: 2}[stats.Track]
 			if stats.Practiced != expected || stats.Due != 0 || stats.Total != len(training.Syllabus(stats.Track)) {
 				t.Fatal("wrong progress", stats)
 			}

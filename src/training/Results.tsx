@@ -43,7 +43,9 @@ export function Results({ report }: { report: Report }) {
               {t.focus}
             </summary>
             <div>
-              <code>solve({t.arguments.slice(1, -1)})</code>
+              <code tabIndex={t.arguments.length > 256 ? 0 : undefined}>
+                solve({t.arguments.slice(1, -1)})
+              </code>
               {!custom && (
                 <p>
                   Expected <code>{t.expected}</code>

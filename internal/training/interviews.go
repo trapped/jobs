@@ -86,6 +86,15 @@ type SyllabusItem struct {
 	Debug   bool     `json:"debug,omitempty"`
 }
 
+// Keep the original progression inside each level. The evals specialty can
+// also be practiced on its own without changing existing lesson identities.
+var aiCourse = func() []caseStudy {
+	course := slices.Concat(aiCore, evalCourse)
+	order := map[string]int{"beginner": 0, "intermediate": 1, "advanced": 2}
+	slices.SortStableFunc(course, func(a, b caseStudy) int { return order[a.Level] - order[b.Level] })
+	return course
+}()
+
 var cases = func() map[string]caseStudy {
 	result := make(map[string]caseStudy)
 	for _, course := range [][]caseStudy{designCourse, aiCourse} {

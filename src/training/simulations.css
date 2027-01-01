@@ -178,3 +178,60 @@
   background: #ebeff7;
   color: #4e5e77;
 }
+
+.fixtureControls,
+.evalExamples li {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.fixtureControls .field {
+  flex: 1;
+}
+.evalExamples {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: #344769;
+}
+.evalExamples li {
+  line-height: 1.55;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: white;
+  justify-content: space-between;
+}
+.evalError {
+  color: #9c3e13;
+  font-weight: 650;
+}
+.evalBars {
+  display: grid;
+  gap: 6px;
+}
+.evalBars > div,
+.voiceTimeline {
+  display: flex;
+  background: #e1e9fa;
+  height: 15px;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.evalBars i,
+.voiceTimeline div:first-child {
+  background: #3568cf;
+}
+.voiceTimeline div:nth-child(2) {
+  background: #7c9fdd;
+}
+.voiceTimeline div:nth-child(3) {
+  background: #ce6a32;
+}
+.voiceTimeline i {
+  position: absolute;
+  height: 100%;
+  border-left: 2px solid #18305a;
+}

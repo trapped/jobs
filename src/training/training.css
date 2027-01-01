@@ -32,6 +32,7 @@
 .nextPractice h2 {
   margin-top: 12px;
   font-size: 23px;
+  text-wrap: balance;
 }
 .nextPractice p,
 .levelGroup header p {
@@ -402,10 +403,17 @@
 }
 .examples {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 11px;
 }
 .examples small {
   margin-bottom: 4px;
+}
+.examples pre[tabindex],
+.testReport details div > code[tabindex] {
+  max-height: 12em;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 .transfer {
   border-top: 1px solid var(--line);
@@ -477,7 +485,11 @@
 }
 .testReport {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+}
+.testReport code {
+  overflow-wrap: anywhere;
 }
 .testReport > h4 {
   margin: 7px 0;
@@ -505,6 +517,7 @@
 .testReport details div {
   padding: 8px 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   font-size: 13px;
 }
@@ -837,7 +850,8 @@
   }
 }
 
-.practiceGaps {
+.practiceGaps,
+.evalPath {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -846,19 +860,30 @@
   padding: 15px 19px;
   background: #f6f8fc;
   border-radius: 12px;
+}
+.practiceGaps {
   margin-top: 17px;
 }
-.practiceGaps h3 {
+.evalPath {
+  margin-bottom: 17px;
+}
+.evalPath h3 svg {
+  color: var(--blue);
+}
+.practiceGaps h3,
+.evalPath h3 {
   font-size: 15px;
 }
-.practiceGaps p {
+.practiceGaps p,
+.evalPath p {
   font-size: 13px;
   color: var(--muted);
   max-width: 60ch;
   margin-top: 3px;
   line-height: 1.55;
 }
-.practiceGaps .button {
+.practiceGaps .button,
+.evalPath .button {
   padding: 8px 12px;
   font-size: 13px;
 }

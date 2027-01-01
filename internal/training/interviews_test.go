@@ -36,7 +36,7 @@ func TestInterviewSyllabus(t *testing.T) {
 				t.Error("ML roles in system design")
 			}
 			for _, role := range unit.Focus {
-				if !slices.Contains([]string{"applied", "research", "infrastructure"}, role) {
+				if !slices.Contains([]string{"applied", "research", "infrastructure", "evals"}, role) {
 					t.Error("unknown path", role)
 				}
 				paths[role]++
@@ -144,7 +144,7 @@ func TestInterviewSyllabus(t *testing.T) {
 				t.Error("missing stage or lab", track, level)
 			}
 		}
-		if track == AI && len(paths) != 3 {
+		if track == AI && len(paths) != 4 {
 			t.Error("missing AI role")
 		}
 	}
@@ -152,5 +152,50 @@ func TestInterviewSyllabus(t *testing.T) {
 		if !seen[id] || TrackOf(id) == Coding {
 			t.Error("orphaned lab", id)
 		}
+	}
+}
+
+func TestEvalPath(t *testing.T) {
+	levels := []string{"beginner", "intermediate", "advanced"}
+	counts := make([]int, len(levels))
+	var original, evals []string
+	var labCount, repairCount int
+	last := 0
+	for _, u := range Syllabus(AI) {
+		level := slices.Index(levels, u.Level)
+		if level < last {
+			t.Fatalf("out of order or unknown level for %s", u.ID)
+		}
+		last = level
+		// Direct lesson links and the interviewer select this path by ID.
+		if strings.HasPrefix(u.ID, "ai-eval-") != slices.Contains(u.Focus, "evals") {
+			t.Fatalf("inconsistent path for %s", u.ID)
+		}
+		if !slices.Contains(u.Focus, "evals") {
+			original = append(original, u.ID)
+			continue
+		}
+		if len(u.Focus) != 1 {
+			t.Fatalf("unexpected role in dedicated path for %s", u.ID)
+		}
+		counts[level]++
+		evals = append(evals, u.ID)
+		if u.HandsOn {
+			labCount++
+		}
+		if u.Debug {
+			repairCount++
+		}
+	}
+	if !slices.Equal(counts, []int{8, 9, 8}) || labCount != 15 || repairCount != 4 {
+		t.Fatalf("incomplete eval path, levels %v, labs %d, repairs %d", counts, labCount, repairCount)
+	}
+	for i, unit := range aiCore {
+		if i >= len(original) || original[i] != unit.ID {
+			t.Fatalf("original AI progression changed at %s", unit.ID)
+		}
+	}
+	if len(original) != len(aiCore) || evals[0] != "ai-eval-support" || evals[len(evals)-1] != "ai-eval-autonomy" {
+		t.Fatal("wrong paths or missing opening or closing challenge")
 	}
 }

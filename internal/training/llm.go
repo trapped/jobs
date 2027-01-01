@@ -2,7 +2,7 @@ package training
 
 import "github.com/trapped/jobs/internal/core"
 
-var aiCourse = []caseStudy{
+var aiCore = []caseStudy{
 	{
 		Unit:    Unit{"ai-evaluation", "beginner", "Choose a useful model metric", "Classification & baselines", 25},
 		concept: "Compare a model to a simple baseline under the errors users care about. Precision = true positives / predicted positives. Recall = true positives / actual positives. F1 = 2TP / (2TP + FP + FN) balances them when their importance is similar. A threshold trades one error type against another.",

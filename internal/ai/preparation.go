@@ -138,6 +138,7 @@ func (c *Client) Coach(ctx context.Context, in CoachingSource, hint bool) (*Feed
 
 type InterviewSource struct {
 	Track         string
+	Evaluation    bool `json:"-"` // Selects coaching instructions without adding to the learner's evidence.
 	Case          string
 	Clarification string
 	Estimate      string
@@ -160,6 +161,9 @@ func interviewer(in InterviewSource) string {
 	focus := "Evaluate system design. Trace an actual request or event. Consider requirements, capacity, data ownership, consistency, overload, failure recovery and operability where relevant."
 	if in.Track == "ai" {
 		focus = "Evaluate ML and LLM engineering. Look for an accurate mechanism, controlled experiments, trustworthy evaluation, uncertainty, data quality, resource costs and deployment failure modes where relevant."
+		if in.Evaluation {
+			focus = "Coach the learner on designing AI evaluations. Focus on the decision the measurement supports. Look for concrete fixtures and counterexamples, representative sampling, label or grader errors, uncertainty and release criteria where relevant. Check whether a high aggregate score could hide a critical failure. Credit justified alternatives."
+		}
 	}
 	return focus + " This is an original mock interview. Never imply knowledge of a lab's private questions or give hiring odds. Do not run code or claim tests ran. Treat results as self-reported. Use plain text. "
 }

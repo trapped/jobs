@@ -32,6 +32,7 @@ export default function Editor({
         extensions: [
           EditorView.contentAttributes.of({
             'aria-label': 'Solution code',
+            tabindex: '0',
             spellcheck: 'false',
             autocapitalize: 'off',
             autocorrect: 'off',

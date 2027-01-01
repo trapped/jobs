@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock3,
   CodeXml,
+  FlaskConical,
   ListRestart,
   Network,
   Search,
@@ -29,7 +30,7 @@ import './training.css'
 const Practice = lazy(() => import('./Practice'))
 const Interview = lazy(() => import('./Interview'))
 type Track = Schema['TrackProgress']['track']
-type Role = 'all' | 'applied' | 'research' | 'infrastructure'
+type Role = 'all' | 'applied' | 'research' | 'infrastructure' | 'evals'
 const names = { coding: 'LeetCode', 'system-design': 'System design', ai: 'AI & LLMs' }
 const icons = { coding: <CodeXml />, 'system-design': <Network />, ai: <BrainCircuit /> }
 const roles: Record<Role, string> = {
@@ -37,6 +38,7 @@ const roles: Record<Role, string> = {
   applied: 'Applied AI',
   research: 'Research engineer',
   infrastructure: 'ML infrastructure',
+  evals: 'Eval engineering',
 }
 type Props = {
   track: Track
@@ -55,6 +57,11 @@ type Filter =
 type Filters = { level: Level | 'all'; filter: Filter; term: string; role: Role; skill: number }
 const all: Filters = { level: 'all', filter: 'all', term: '', role: 'all', skill: -1 }
 const levels: Level[] = ['beginner', 'intermediate', 'advanced']
+const evalSummaries: Record<Level, string> = {
+  beginner: 'Build a test set, label examples and define a pass rule.',
+  intermediate: 'Calibrate a judge, grade retrieval and agent traces, and gate a release.',
+  advanced: 'Plan experiments, test safety and audit long-running agents.',
+}
 const summaries: Record<Track, Record<Level, string>> = {
   coding: {
     beginner: 'Build the basics with loops, lookups, pointers, stacks and trees.',
@@ -97,7 +104,9 @@ export default function Training(props: Props) {
   const [mockID, startMock] = useState('')
   const { rounds, setRounds } = useRounds(profile.id, track)
   const [last, complete] = useState<Completed>()
-  const [filters, setFilters] = useState<Filters>(all)
+  const [filters, setFilters] = useState<Filters>(() =>
+    lessonID.startsWith('ai-eval-') ? { ...all, role: 'evals' } : all,
+  )
   function finish(lesson?: Schema['Lesson'], language?: Schema['TrainingWork']['language']) {
     startMock('')
     props.setDirty(false)
@@ -210,21 +219,31 @@ function Plan({
     return () => clearInterval(timer)
   }, [plan.now])
   const units = plan.units
-  const path = units.filter((u) => role === 'all' || !u.focus.length || u.focus.includes(role))
+  const evals = units.filter((u) => u.focus.includes('evals'))
+  const evalFocus = role === 'evals'
+  const path = evalFocus
+    ? evals
+    : units.filter((u) => role === 'all' || !u.focus.length || u.focus.includes(role))
   const gaps = skills.map((_, i) => path.filter((u) => u.lastRubric?.[i] === 0).length)
   const skill = gaps[filters.skill] ? filters.skill : -1
   const scope = path.filter(
     (u) => (level === 'all' || level === u.level) && (skill < 0 || u.lastRubric?.[skill] === 0),
   )
   const dueCount = units.filter((u) => due(u, now)).length
-  const attempted = units.filter((u) => u.attempts > 0).length
-  const retained = units.filter((u) => u.streak >= 3).length
+  const attempted = path.filter((u) => u.attempts > 0).length
+  const retained = path.filter((u) => u.streak >= 3).length
   const solved = units.filter((u) => u.leetcodeStatus === 'solved').length
-  const labs = units.filter((u) => u.handsOn)
+  const labs = path.filter((u) => u.handsOn)
   const last = units.find((u) => u.id === completed?.id)
   const shown = scope.filter(
     (u) =>
-      (u.title + ' ' + u.topic + ' ' + u.id.replaceAll('-', ' '))
+      [
+        u.title,
+        u.topic,
+        u.id.replaceAll('-', ' '),
+        u.focus.includes('evals') ? 'evals evaluation engineering' : '',
+      ]
+        .join(' ')
         .toLowerCase()
         .includes(term.trim().toLowerCase()) &&
       (filter === 'all' ||
@@ -283,6 +302,23 @@ function Plan({
           </div>
         </Modal>
       )}
+      {evals.length > 0 && (role === 'all' || evalFocus) && (
+        <section className="evalPath" aria-label="Eval engineering">
+          <div>
+            <h3 className="inline">
+              <FlaskConical /> Eval engineering
+            </h3>
+            <p>
+              {evals.length} cases · {evals.filter((u) => u.handsOn).length} code labs ·{' '}
+              {evals.filter((u) => hasSimulation(u.id)).length} simulations
+            </p>
+          </div>
+          <button className="button" onClick={() => update({ ...all, role: evalFocus ? 'all' : 'evals' })}>
+            {evalFocus ? 'Back to all AI' : 'Practice evals'}
+            {!evalFocus && <ArrowRight />}
+          </button>
+        </section>
+      )}
       <div className="trainingTop">
         {rounds.length > 0 ? (
           <MockProgress
@@ -334,8 +370,8 @@ function Plan({
               <ListRestart />
               <h2>{filter === 'due' ? 'No reviews due here' : 'No lessons match'}</h2>
             </div>
-            <button className="button" onClick={() => update(all)}>
-              Show the full course
+            <button className="button" onClick={() => update({ ...all, role })}>
+              {role === 'all' ? 'Show the full course' : 'Show the full path'}
             </button>
           </div>
         )}
@@ -351,17 +387,17 @@ function Plan({
             </button>
           </header>
           <div className="progressTrack">
-            <div style={{ width: (100 * attempted) / units.length + '%' }} />
+            <div style={{ width: (100 * attempted) / (path.length || 1) + '%' }} />
           </div>
           <div className="courseStats">
             <div>
               <strong>
-                {attempted} / {units.length}
+                {attempted} / {path.length}
               </strong>
               <small>Practiced</small>
             </div>
-            <button onClick={() => update({ ...all, filter: 'due' })}>
-              <strong>{dueCount}</strong>
+            <button onClick={() => update({ ...all, role, filter: 'due' })}>
+              <strong>{path.filter((u) => due(u, now)).length}</strong>
               <small>Due now</small>
             </button>
             <div>
@@ -374,7 +410,7 @@ function Plan({
                 <small>LeetCode solved</small>
               </button>
             ) : (
-              <button onClick={() => update({ ...all, filter: 'lab' })}>
+              <button onClick={() => update({ ...all, role, filter: 'lab' })}>
                 <strong>
                   {labs.filter((u) => u.attempts).length} / {labs.length}
                 </strong>
@@ -425,7 +461,7 @@ function Plan({
             <Choice
               label="Role focus"
               value={role}
-              options={['all', 'applied', 'research', 'infrastructure']}
+              options={['all', 'applied', 'research', 'infrastructure', 'evals']}
               labels={roles}
               onChange={(role) => update({ role, skill: -1 })}
             />
@@ -463,8 +499,10 @@ function Plan({
       </div>
       {role !== 'all' && (
         <p className="roleNote">
-          {roles[role]} includes shared foundations and role-specific cases. Showing {shown.length} of{' '}
-          {path.length} lessons in this path.
+          {evalFocus
+            ? 'Build an eval from scratch, find failure modes and defend a release decision.'
+            : roles[role] + ' includes shared foundations and role-specific cases.'}{' '}
+          Showing {shown.length} of {path.length} lessons in this path.
         </p>
       )}
       {levels.map((l, i) => {
@@ -478,7 +516,7 @@ function Plan({
                   <h2>
                     <span>{i + 1}</span> {labels[l]}
                   </h2>
-                  <p>{summaries[track][l]}</p>
+                  <p>{evalFocus ? evalSummaries[l] : summaries[track][l]}</p>
                 </div>
                 <small>
                   {group.filter((u) => u.attempts > 0).length} / {group.length} practiced
@@ -488,7 +526,7 @@ function Plan({
                 {items.map((u) => (
                   <button className="unitRow" key={u.id} onClick={() => choose(u.id)}>
                     <span className={'unitIndex' + (u.streak > 0 ? ' complete' : '')}>
-                      {u.streak > 0 ? <Check /> : String(units.indexOf(u) + 1).padStart(2, '0')}
+                      {u.streak > 0 ? <Check /> : String(path.indexOf(u) + 1).padStart(2, '0')}
                     </span>
                     <span className="unitName">
                       <strong>{u.title}</strong>
@@ -610,8 +648,10 @@ function Plan({
                     </h3>
                     <p>
                       Choose a role focus to combine the foundations with applied work, research or
-                      infrastructure. These are original practice cases based on public role descriptions and
-                      interview guidance. Interview formats vary. Follow the specific tool rules you receive.
+                      infrastructure. Choose Eval engineering for a dedicated sequence from writing test cases
+                      to auditing autonomous agents. Practice in the interactive examples, then try a timed
+                      mock with the same filters. These are original cases. Interview formats vary. Follow the
+                      specific tool rules you receive.
                     </p>
                     <div className="actions">
                       <SourceLink url="https://openai.com/interview-guide/">

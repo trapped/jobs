@@ -94,7 +94,8 @@ export default function Interview(props: Props) {
   const timed = book.mode === 'mock'
   const inMock = timed && step !== 'review'
   const system = data.track === 'system-design'
-  const track = system ? 'System design' : 'AI & LLMs'
+  const evaluation = lesson.id.startsWith('ai-eval-')
+  const track = system ? 'System design' : evaluation ? 'AI & LLMs · Eval engineering' : 'AI & LLMs'
   const lab = !!data.implementation
   const { estimate, followUp } = data
   const digits = /^[0-9]+$/.test(r.estimate.trim())
@@ -377,8 +378,9 @@ export default function Interview(props: Props) {
               <div className="stack casePreview">
                 <h3>In this interview</h3>
                 <p>
-                  Clarify the brief before seeing the constraints, work through an estimate and explain how
-                  you’d test your approach. Then respond to a change and assess your answer.
+                  {evaluation
+                    ? 'Name the decision and the failure to catch. Give a concrete test case, calculate a metric and defend your rule. Then adapt it to a new constraint.'
+                    : 'Clarify the brief before seeing the constraints, work through an estimate and explain how you’d test your approach. Then respond to a change and assess your answer.'}
                 </p>
                 {lab && (
                   <strong className="inline">
@@ -413,7 +415,9 @@ export default function Interview(props: Props) {
                 placeholder={
                   system
                     ? 'Who uses it? What must stay correct? How much traffic and downtime should I plan for?'
-                    : 'What decision are we making? Which data, metric, baseline and budget can I assume?'
+                    : evaluation
+                      ? 'Which user outcome should the eval predict? Who labels it? What would block release?'
+                      : 'What decision are we making? Which data, metric, baseline and budget can I assume?'
                 }
               />
               <button className="button primary" onClick={() => go('build')}>
@@ -441,7 +445,9 @@ export default function Interview(props: Props) {
                   placeholder={
                     system
                       ? 'Trace the read and write paths. Show your math and explain a choice you rejected.'
-                      : 'Explain the mechanism and your calculations. Compare alternatives and state what would change your mind.'
+                      : evaluation
+                        ? 'Write a test input, expected behavior and a near miss. Show your metric, how you sample and where your grader could be wrong.'
+                        : 'Explain the mechanism and your calculations. Compare alternatives and state what would change your mind.'
                   }
                 />
                 <Field
@@ -453,7 +459,9 @@ export default function Interview(props: Props) {
                   placeholder={
                     system
                       ? 'How would you stress it? Name a failure mode, a metric and a recovery plan.'
-                      : 'Name a control, an edge case, a metric and a decision rule.'
+                      : evaluation
+                        ? 'What result would change your decision? Describe a held-out check, a high-risk group and a release rule.'
+                        : 'Name a control, an edge case, a metric and a decision rule.'
                   }
                 />
               </div>
@@ -483,7 +491,7 @@ export default function Interview(props: Props) {
                   {lesson.tests.slice(0, 2).map((t) => (
                     <div key={t.arguments}>
                       <small>{t.focus}</small>
-                      <pre>
+                      <pre tabIndex={t.arguments.length > 256 ? 0 : undefined}>
                         solve({t.arguments.slice(1, -1)}) → {t.expected}
                       </pre>
                     </div>
