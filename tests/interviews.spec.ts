@@ -904,3 +904,25 @@ test('agent eval exposes an unauthorized path even when the final state is corre
     expect(await sample.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
   }
 })
+
+test('eval debugging distinguishes a reordered batch from a prompt regression', async ({ page }) => {
+  const profile = await candidate(page)
+  const id = 'ai-eval-regression'
+  await page.goto(plan(profile) + '&lesson=' + id)
+  await button(page, 'Start case').click()
+  await scope(page)
+  await page.getByLabel('Language').selectOption('javascript')
+  const results = page.getByRole('region', { name: 'Test results' })
+  await button(page, 'Run tests').click()
+  await expect(results).toContainText('5 of 7 tests passed')
+  const failure = results.locator('details[open]')
+  await expect(failure).toContainText('Reordered identical results')
+  await expect(failure).toContainText('Expected [0,0,[]]')
+  await expect(failure).toContainText('Returned [1,1,[2]]')
+  const { lesson } = await state(page, profile, id)
+  await page.getByRole('textbox', { name: 'Solution code' }).fill(lesson.javascript)
+  await button(page, 'Run tests').click()
+  await expect(results).toContainText('7 of 7 tests passed')
+  await results.locator('summary').last().click()
+  await accessible(page)
+})
