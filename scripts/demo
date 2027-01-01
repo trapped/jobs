@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Use a dedicated loopback-only PostgreSQL instance. Ignore all live settings.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+port=${JOBS_DEMO_PORT:-8000}
+if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || ((port > 65535)); then
+  echo 'JOBS_DEMO_PORT must be a port number from 1 to 65535' >&2
+  exit 1
+fi
+unset DATABASE_URL PGUSER PGPASSWORD PGPORT PGHOST PGDATABASE PGSERVICE PGSERVICEFILE PGOPTIONS
+unset BIFROST_URL BIFROST_API_KEY BIFROST_CA JOBS_AI_MODEL DECISIONS SEARXNG_URL
+unset JOBS_CATALOG_DIR JOBS_BROWSERLESS_URL JOBS_BROWSERLESS_TOKEN JOBS_MCP_HOST JOBS_MCP_API_KEY
+export PORT="$port" BIND=127.0.0.1 BASE_URL="http://127.0.0.1:$port" DIST_DIR=dist GIT_SHA=demo JOBS_CRAWL=false
+scratch=$(mktemp -d)
+db=
+cleanup() {
+  if [[ -n "$db" ]]; then
+    docker rm -fv "$db" >/dev/null || echo "Check the demo container $db" >&2
+  fi
+  rm -f -- "$scratch/jobs"
+  rmdir "$scratch"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+go build -trimpath -o "$scratch/jobs" ./cmd/jobs
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+export POSTGRES_PASSWORD
+db=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_USER=jobs -e POSTGRES_PASSWORD postgres:19-alpine)
+address=$(docker port "$db" 5432/tcp)
+[[ "$address" =~ ^127\.0\.0\.1:[0-9]+$ ]] || { echo 'Expected a loopback database' >&2; exit 1; }
+export DATABASE_URL="postgres://jobs:${POSTGRES_PASSWORD}@${address}/jobs?sslmode=disable"
+unset POSTGRES_PASSWORD
+for i in {1..60}; do
+  if docker exec "$db" pg_isready -h 127.0.0.1 -U jobs >/dev/null; then
+    echo "Temporary demo at $BASE_URL. Ctrl+C deletes its database."
+    "$scratch/jobs"
+    exit
+  fi
+  sleep 1
+done
+echo 'Demo database did not become ready' >&2
+exit 1

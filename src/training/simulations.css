@@ -1,0 +1,180 @@
+.simulation {
+  border-color: #cddbf1;
+  background: #f7faff;
+  font-variant-numeric: tabular-nums;
+}
+.simulation > summary {
+  color: #1e478e;
+}
+.simulation > summary .inline svg {
+  transform: none;
+  color: var(--blue);
+}
+.simulation > .stack {
+  gap: 14px;
+  padding-top: 5px;
+  font-size: 13px;
+}
+.simulation .check {
+  font-size: 13px;
+}
+.simulation [role='status'] {
+  border-left: 3px solid #6394e3;
+  padding-left: 11px;
+}
+.simulation [role='status'] strong {
+  color: #19386c;
+}
+.simulation button.text {
+  font-size: 13px;
+  align-self: flex-start;
+}
+.modelSlider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 7px;
+  color: #344769;
+}
+.modelSlider strong {
+  color: #153f9a;
+}
+.modelSlider input {
+  width: 100%;
+  margin: 0;
+  height: 23px;
+  grid-column: 1/-1;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.queuePlot {
+  display: block;
+  width: 100%;
+  max-width: 415px;
+  align-self: center;
+  font-size: 12px;
+  fill: #405577;
+}
+.loadPlot {
+  display: grid;
+  gap: 9px;
+  font-size: 12px;
+}
+.loadPlot > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 46px 1fr 54px;
+  gap: 8px;
+}
+.loadPlot strong {
+  text-align: right;
+}
+.loadTrack,
+.cacheBlocks {
+  display: flex;
+  position: relative;
+  border-radius: 4px;
+  height: 13px;
+  background: #e1e9fa;
+}
+.loadTrack > div,
+.cacheBlocks span {
+  background: #3f70da;
+  border-radius: 4px;
+}
+.loadTrack:after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  left: 30.303%;
+  background: #213659;
+  top: -2px;
+  bottom: -2px;
+}
+.memoryPlot {
+  display: grid;
+  gap: 8px;
+  color: #344769;
+}
+.cacheBlocks {
+  height: 29px;
+}
+.cacheBlocks span {
+  border: 1px solid #f7faff;
+}
+.simulation .over {
+  background: #cc6525;
+}
+.voterGroups {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #344769;
+}
+.voterGroups > div > div {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.voterGroups button {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  border-radius: 8px;
+  padding: 9px 0;
+  font-size: 13px;
+  border: 1px solid #dce5f7;
+  background: #e5eeff;
+  color: #16448e;
+  font-weight: 650;
+}
+.voterGroups button span {
+  font-weight: 500;
+  font-size: 11px;
+}
+.voterGroups [aria-pressed='false'] {
+  background: white;
+  border: 1px dashed #ba7650;
+  color: #87381a;
+}
+.modelTable {
+  font-size: 13px;
+  width: 100%;
+  text-align: center;
+  border-spacing: 3px;
+}
+.modelTable :is(th, td) {
+  min-width: 27px;
+  padding: 7px 3px;
+  border-radius: 5px;
+  background: white;
+}
+.modelTable th {
+  background: none;
+  color: #374d70;
+  font-weight: 630;
+}
+.modelTable caption {
+  text-align: left;
+  color: #344769;
+  padding-bottom: 6px;
+  line-height: 1.55;
+}
+.modelTable .full {
+  background: #234dba;
+  color: white;
+}
+.modelTable .half {
+  background: #b3d1ff;
+  color: #12356b;
+}
+.modelTable .third {
+  background: #d6e7ff;
+  color: #15427c;
+}
+.modelTable .masked {
+  background: #ebeff7;
+  color: #4e5e77;
+}

@@ -1,0 +1,36 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/store/migrations
+    queries: internal/store/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        overrides:
+          - column: "catalog_totals.employers"
+            go_type: {type: "map[string]int32"}
+          - column: "profiles.candidate"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Candidate}
+          - column: "searches.criteria"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Filter}
+          - column: "openings.listing"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Listing}
+          - column: "catalog_openings.listing"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Listing}
+          - column: "revisions.listing"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Listing}
+          - column: "matches.fit"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Fit}
+          - column: "applications.packet"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: Packet}
+          - column: "career_editions.draft"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: CareerDraft}
+          - column: "training_progress.work"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: TrainingWork}
+          - column: "training_attempts.work"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: TrainingWork}
+          - column: "leetcode_logs.work"
+            go_type: {import: github.com/trapped/jobs/internal/core, type: LeetCodeWork}

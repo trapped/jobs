@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Collect module texts for the same target as the server executable.
+set -euo pipefail
+
+printf 'Go standard library (%s)\n\n' "$(go env GOVERSION)"
+cat "$(go env GOROOT)/LICENSE"
+go list -mod=readonly -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}@{{.Version}}|{{.Dir}}{{end}}{{end}}' ./cmd/jobs |
+  LC_ALL=C sort -u |
+  while IFS='|' read -r module dir; do
+    [[ -n "$module" ]] || continue
+    found=false
+    for file in LICENSE LICENSE.md LICENSE.txt COPYING NOTICE NOTICE.txt NOTICE.md; do
+      [[ -f "$dir/$file" ]] || continue
+      printf '\n\n%s — %s\n\n' "$module" "$file"
+      cat "$dir/$file"
+      if [[ $file != NOTICE* ]]; then found=true; fi
+    done
+    if [[ "$found" != true ]]; then echo "Missing license for $module" >&2; exit 1; fi
+  done

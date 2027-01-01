@@ -1,0 +1,416 @@
+.interviewBody {
+  gap: 24px;
+}
+.interviewTools > .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.interviewNav {
+  scroll-margin-top: 16px;
+}
+.interviewNav .prepTabs {
+  flex-wrap: wrap;
+}
+.interviewNav .prepTabs button {
+  padding: 8px 17px;
+}
+.interviewNav .prepTabs button span {
+  width: 19px;
+  height: 19px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #c8d3e6;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.interviewNav [aria-pressed='true'] span {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.interviewNav strong {
+  color: #35537b;
+  font-size: 13px;
+}
+.interviewPractice > .lessonHead p {
+  display: block;
+  line-height: 1.55;
+}
+.interviewPractice .practiceGrid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+}
+.interviewPractice .practiceGrid > * {
+  min-width: 0;
+}
+.interviewPractice > .prepBar > .actions {
+  flex-wrap: wrap;
+}
+.interviewPractice .lessonText > .stack {
+  gap: 18px;
+}
+.interviewPractice .lessonText .field {
+  gap: 9px;
+}
+.interviewPractice .lessonText .field textarea {
+  line-height: 1.65;
+}
+.caseStudyNext {
+  gap: 26px;
+}
+.caseBrief,
+.casePreview {
+  padding: 20px;
+  border-radius: 13px;
+  background: linear-gradient(112deg, #eef5ff, #f7faff);
+  border: 1px solid #dbe5f6;
+  gap: 12px;
+}
+.caseBrief h3,
+.casePreview h3 {
+  color: #1d448f;
+}
+.caseBrief h4 {
+  margin-top: 5px;
+}
+.casePreview .inline {
+  font-size: 13px;
+  color: var(--blue);
+}
+.caseMath {
+  gap: 9px;
+}
+.caseMath .actions {
+  align-items: end;
+  gap: 12px;
+}
+.caseMath .field {
+  flex: 1 1 124px;
+  max-width: 230px;
+}
+.caseMath .button {
+  min-height: 42px;
+}
+.lessonText .estimateRight,
+.lessonText .estimateWrong {
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 13px;
+}
+.lessonText .estimateRight {
+  color: #125539;
+  background: #eff9f3;
+}
+.lessonText .estimateWrong {
+  color: #853912;
+  background: #fff2e8;
+}
+.interviewPractice .hintLadder {
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.interviewBody > .caseLab,
+.flowEditor,
+.caseReference {
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+}
+.interviewBody .coach,
+.caseReference {
+  line-height: 1.6;
+  font-size: 14px;
+}
+.caseReference > .lessonText {
+  max-width: 920px;
+  margin-top: 12px;
+}
+.interviewBody .coach .stack {
+  max-width: 900px;
+}
+.interviewPractice .coach[open] .inline > svg,
+.caseReference button > svg {
+  transform: none;
+  color: var(--blue);
+}
+.interviewBody .reasoningSteps {
+  display: grid;
+  padding-left: 25px;
+  gap: 13px;
+  margin: 0;
+  line-height: 1.67;
+  color: #344461;
+}
+.reasoningSteps li {
+  padding-left: 5px;
+}
+.reasoningSteps li::marker {
+  font-weight: 680;
+  color: var(--blue);
+}
+.interviewResponse h4 {
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.interviewRubric {
+  gap: 0;
+}
+.interviewRubric > div:first-child p,
+.flowEditor p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.interviewRubric .criterion {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  gap: 9px 16px;
+}
+.interviewRubric .criterion p {
+  flex: 1 1 210px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.criterion .prepTabs {
+  gap: 2px;
+  max-width: 100%;
+}
+.criterion .prepTabs button {
+  min-width: 86px;
+  padding: 5px 8px;
+  gap: 4px;
+  font-size: 12px;
+}
+.criterion .prepTabs button svg {
+  width: 14px;
+  height: 14px;
+}
+.criterion .prepTabs button:first-child[aria-pressed='true'] {
+  color: #166747;
+}
+.criterion .prepTabs button:last-child[aria-pressed='true'] {
+  color: #8e4217;
+}
+.interviewRubric > small {
+  margin-top: 10px;
+}
+.flowEditor {
+  gap: 13px;
+  container-type: inline-size;
+}
+.flowEditor h3 small {
+  display: inline;
+  margin-left: 6px;
+  font-weight: 450;
+}
+.flowRow {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.flowRow > span {
+  height: 42px;
+  display: grid;
+  place-content: center;
+  color: #465f85;
+  font-size: 13px;
+  font-weight: 650;
+}
+.flowRow .actions {
+  gap: 2px;
+  align-self: end;
+  height: 42px;
+}
+.flowRow .field {
+  gap: 4px;
+}
+.flowFigure {
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+}
+.flowCanvas {
+  overflow-x: auto;
+  padding: 11px;
+  border: 1px solid #dce5f4;
+  border-radius: 13px;
+  background: white;
+}
+.flowCanvas svg {
+  display: block;
+  font-size: 12px;
+  margin-inline: auto;
+  height: auto;
+  max-width: 100%;
+}
+.flowFigure button.text {
+  font-size: 13px;
+  margin-top: 9px;
+}
+.flowFigure[data-view='list'] .flowDiagram,
+.flowFigure:not([data-view='list']) .flowList {
+  display: none;
+}
+.flowCompact {
+  margin: 0;
+  padding: 0 0 0 22px;
+}
+.flowCompact li {
+  padding: 7px 0 7px 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.flowCompact li::marker {
+  color: var(--blue);
+  font-weight: 600;
+}
+.flowCompact strong,
+.flowCompact span {
+  display: block;
+}
+.flowCompact svg.lucide {
+  width: 14px;
+  height: 14px;
+  color: var(--blue);
+  vertical-align: -3px;
+}
+.flowCompact span {
+  margin-top: 3px;
+  color: #516280;
+}
+.practiceReceipt {
+  flex-wrap: wrap;
+}
+.practiceReceipt p {
+  flex: 1 1 220px;
+}
+.practiceReceipt button {
+  flex-shrink: 0;
+}
+@container (max-width:630px) {
+  .flowRow {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .flowRow > span {
+    grid-row: 1;
+  }
+  .flowRow .field:last-of-type {
+    grid-column: 2/-1;
+  }
+  .flowRow .actions {
+    grid-column: 2/-1;
+    justify-self: start;
+  }
+}
+@container (max-width:520px) {
+  .flowFigure[data-view='auto'] .flowDiagram {
+    display: none;
+  }
+  .flowFigure[data-view='auto'] .flowList {
+    display: block;
+  }
+}
+@media (max-width: 850px) {
+  .interviewPractice .practiceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .interviewBody {
+    gap: 20px;
+  }
+  .interviewNav .prepTabs button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .caseBrief,
+  .casePreview {
+    padding: 16px;
+  }
+  .interviewNav .prepTabs {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .interviewNav .prepTabs button {
+    font-size: 12px;
+    flex: 1;
+    padding: 7px 2px;
+  }
+  .interviewNav .prepTabs button span {
+    display: none;
+  }
+  .interviewPractice .lessonHead {
+    margin: 18px 0;
+  }
+  .interviewPractice .lessonHead h2 {
+    line-height: 1.22;
+  }
+  .interviewPractice .lessonHead p {
+    font-size: 11px;
+  }
+  .interviewPractice .lessonMeta {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .interviewPractice > .prepBar > .actions {
+    gap: 6px;
+  }
+  .interviewPractice > .prepBar .button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .interviewPractice > .prepBar .icon {
+    width: 28px;
+  }
+  .interviewPractice > .prepBar .actions .actions {
+    gap: 2px;
+  }
+  .interviewRubric .criterion {
+    align-items: start;
+  }
+  .interviewPractice .lessonText .field textarea,
+  .interviewBody .field input {
+    font-size: 16px;
+  }
+}
+
+.criterion strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+}
+.criterion > small {
+  width: 100%;
+  line-height: 1.5;
+  color: #75421e;
+}
+.interviewTools.timed {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  background: white;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.interviewTools.timed ~ .interviewBody :is(.interviewNav, textarea, input, button, .solutionEditor) {
+  scroll-margin-top: 78px;
+}
+@media (max-width: 480px) {
+  .interviewTools.timed {
+    gap: 6px;
+    justify-content: flex-end;
+  }
+  .interviewTools.timed > button.text {
+    margin-right: auto;
+    font-size: 12px;
+  }
+  .interviewTools.timed ~ .interviewBody :is(.interviewNav, textarea, input, button, .solutionEditor) {
+    scroll-margin-top: 116px;
+  }
+}

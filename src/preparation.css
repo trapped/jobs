@@ -1,0 +1,156 @@
+.prep {
+  padding: 22px var(--pad) 50px;
+  max-width: 1540px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.prepBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.prepTabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  background: #eff3f9;
+  border-radius: 11px;
+}
+.prepTabs button {
+  min-height: 35px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  color: #445675;
+  font-size: 13px;
+  font-weight: 620;
+}
+.prepTabs button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 5px #13254b18;
+  color: var(--blue);
+}
+.prepSplit,
+.linkedinLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: clamp(18px, 2.4vw, 36px);
+}
+.prepSplit > *,
+.linkedinLayout > * {
+  min-width: 0;
+}
+.prepDisclosure {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 0 14px;
+}
+.prepDisclosure summary {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 43px;
+  padding: 10px 0;
+  color: #304567;
+  font-weight: 630;
+  cursor: pointer;
+  list-style: none;
+}
+.prepDisclosure summary::-webkit-details-marker {
+  display: none;
+}
+.prepDisclosure summary svg {
+  color: var(--muted);
+}
+.prepDisclosure[open] > summary svg {
+  transform: rotate(180deg);
+}
+.prepDisclosure > div,
+.prepDisclosure > p {
+  padding-bottom: 14px;
+}
+.prepFeedback {
+  padding: 18px;
+  background: #f3f7ff;
+  border-radius: 12px;
+  color: #334563;
+}
+.prepFeedback h3 {
+  color: #264caa;
+}
+.prepFeedback h4 {
+  margin-bottom: 5px;
+}
+.prepFeedback p,
+.preserve {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prepFeedback .prepAction {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 8px;
+  color: #183978;
+}
+.prepAction svg {
+  margin-top: 3px;
+}
+.prep > .error {
+  margin: 14px 0;
+}
+@media (max-width: 780px) {
+  .prepSplit,
+  .linkedinLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+  }
+  .prep {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 540px) {
+  .prepTabs {
+    display: flex;
+    width: 100%;
+  }
+  .prepTabs button {
+    flex: 1;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+  .prep .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prep .button {
+    min-height: 42px;
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  .prep .actions {
+    gap: 7px;
+  }
+  .mast:not(.discover) header:has(.add) {
+    flex-wrap: wrap;
+  }
+  .mast .add {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 380px) {
+  .prepTabs button svg {
+    display: none;
+  }
+  .bottom button {
+    font-size: 10px;
+  }
+  .trainingPlan .prepTabs button {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}

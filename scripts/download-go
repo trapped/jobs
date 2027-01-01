@@ -1,0 +1,10 @@
+#!/bin/sh
+# A cold runner can lose a TLS handshake to the module proxy. Reuse any
+# completed downloads, keep the normal verification rules and bound retries.
+set -eu
+for delay in 2 5 10; do
+  if go mod download; then exit 0; fi
+  echo "Retrying module download in ${delay}s" >&2
+  sleep "$delay"
+done
+exec go mod download
